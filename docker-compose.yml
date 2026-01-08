@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # The Core CRM Server
+  twenty-server:
+    image: twentyhq/twenty:latest
+    ports:
+      - "3000:3000"
+    env_file: .env
+    depends_on:
+      - twenty-db
+      - twenty-redis
+    restart: always
+
+  # Background Worker (Crucial for CRM automation/emails)
+  twenty-worker:
+    image: twentyhq/twenty:latest
+    env_file: .env
+    command: ["yarn", "worker:prod"]
+    depends_on:
+      - twenty-db
+      - twenty-redis
+    restart: always
+
+  # The Multi-Tenant Landlord Database
+  twenty-db:
+    image: postgres:16-alpine
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: ${PG_DATABASE_USER:-postgres}
+      POSTGRES_PASSWORD: ${PG_DATABASE_PASSWORD:-password}
+    restart: always
+
+  twenty-redis:
+    image: redis:7-alpine
+    restart: always
+
+volumes:
+  pgdata:
